@@ -1,0 +1,9 @@
+{
+  "id": "todo-remove-unique-ids",
+  "difficulty": "medium",
+  "kind": "feature",
+  "issue": {
+    "title": "Add remove(), and never reuse task ids",
+    "body": "Add `TodoList.remove(task_id) -> Task`, which deletes the task and returns it. An unknown id raises `KeyError`.\n\nTask ids must stay unique for the life of the list: after removing a task, the next `add()` must not reuse any id that was ever handed out. `complete()` must keep working by id after removals."
+  }
+}

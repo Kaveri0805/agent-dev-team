@@ -1,0 +1,9 @@
+{
+  "id": "money-split-remainder",
+  "difficulty": "medium",
+  "kind": "bug",
+  "issue": {
+    "title": "split() loses cents when the amount does not divide evenly",
+    "body": "`split(100, 3)` returns `[33, 33, 33]`, which only adds up to 99 cents.\n\nThe parts must always add up to the original amount. Hand out the leftover cents one at a time from the first part, so `split(100, 3) == [34, 33, 33]`. Negative amounts work the same way with the sign kept (`split(-100, 3) == [-34, -33, -33]`). `parts` below 1 raises `ValueError`."
+  }
+}

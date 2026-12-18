@@ -1,0 +1,9 @@
+{
+  "id": "slugify-unicode",
+  "difficulty": "hard",
+  "kind": "bug",
+  "issue": {
+    "title": "slugify produces broken URLs for accents and punctuation",
+    "body": "`slugify(\"Café Crème: 100% fresh!\")` returns `\"café-crème:-100%-fresh!\"`, which is not a valid URL slug.\n\nA slug must only contain lowercase ASCII letters, digits and single hyphens. Accented letters become their plain letter (`é` -> `e`). Every run of other characters becomes one hyphen, and there are no hyphens at the start or end. Add an optional `max_length` argument that cuts the slug without leaving a trailing hyphen. Text with no usable characters gives an empty string."
+  }
+}

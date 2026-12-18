@@ -1,0 +1,9 @@
+{
+  "id": "textstats-top-words",
+  "difficulty": "medium",
+  "kind": "feature",
+  "issue": {
+    "title": "Add top_words(text, n) to textstats",
+    "body": "Add `top_words(text: str, n: int) -> list[tuple[str, int]]` to the `textstats` package.\n\nIt returns the `n` most common words with their counts, most common first. Words are runs of letters or digits, compared case-insensitively and returned in lowercase. Ties are ordered alphabetically. If `n` is larger than the number of distinct words, return all of them. `n` below 1 raises `ValueError`."
+  }
+}

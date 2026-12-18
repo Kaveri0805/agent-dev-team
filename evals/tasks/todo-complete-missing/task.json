@@ -1,0 +1,9 @@
+{
+  "id": "todo-complete-missing",
+  "difficulty": "easy",
+  "kind": "bug",
+  "issue": {
+    "title": "complete() with an unknown id crashes or completes the wrong task",
+    "body": "`TodoList.complete(99)` raises a bare `IndexError`, and `complete(0)` silently marks the *last* task as done.\n\nAny id that does not belong to a task should raise a new `TaskNotFoundError` (defined in `todo.store`, subclass of `LookupError`) and must not change any task."
+  }
+}
