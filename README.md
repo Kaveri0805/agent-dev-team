@@ -1,3 +1,143 @@
 # agent-dev-team
 
-A multi-agent system that turns a GitHub issue into a tested pull request. Work in progress.
+[![CI](https://github.com/Kaveri0805/agent-dev-team/actions/workflows/ci.yml/badge.svg)](https://github.com/Kaveri0805/agent-dev-team/actions/workflows/ci.yml)
+![Python](https://img.shields.io/badge/python-3.11%20%7C%203.12%20%7C%203.13-blue)
+![Typed](https://img.shields.io/badge/mypy-strict-informational)
+
+**A multi-agent system that reads a GitHub issue, plans the change, writes the code, tests it in a locked-down Docker sandbox, and opens a pull request.** Every run is measured: a benchmark with hidden tests compares the agent team against a single-agent baseline on solve rate, cost and time.
+
+```
+# illustrative output
+$ agent-team solve-github https://github.com/you/repo/issues/12
+[     planner] agent_start
+[   developer] tool_call tool=replace_in_file
+[      tester] tool_call tool=write_file
+[orchestrator] checks passed=False      <- tests caught a bug
+[   developer] agent_start              <- sent back with the failing output
+[orchestrator] checks passed=True
+[    reviewer] agent_start
+status: solved   loops: 1   cost: $0.21
+PR: https://github.com/you/repo/pull/13
+```
+
+## Results
+
+> Run `agent-team eval` with your API key and paste the table from `evals/results.md` here.
+
+| Mode | Solved | Avg cost | Avg time | Avg retry loops |
+| --- | ---: | ---: | ---: | ---: |
+| single agent (baseline) | – | – | – | – |
+| team, no reviewer | – | – | – | – |
+| team | – | – | – | – |
+
+A task counts as solved only when **hidden tests** pass. The agents never see them, so a team cannot "solve" a task by writing weak tests of its own. That case has its own test in `tests/test_evaluation.py`.
+
+## How it works
+
+```mermaid
+flowchart LR
+    I[GitHub issue] --> P[Planner]
+    P --> D[Developer]
+    D --> T[Tester]
+    T --> C{tests pass?}
+    C -- no, max 3 --> D
+    C -- yes --> R[Reviewer]
+    R -- changes, max 2 --> D
+    R -- approved --> PR[Open PR]
+    O[Orchestrator: budget, loop limits, logs] -. limit hit .-> DR[Draft PR or report]
+```
+
+| Agent | Does | Tools |
+| --- | --- | --- |
+| Planner | Reads the issue and the repo, writes a plan with testable acceptance criteria | `repo_map`, `read_file`, `search` |
+| Developer | Implements the plan; fixes it when tests or review fail | read and edit tools, `run_tests` |
+| Tester | Writes pytest tests for each criterion. **May only write under `tests/`** | read tools, `write_file`, `run_tests` |
+| Reviewer | Checks the diff against the plan | `read_file`, `git_diff` |
+| PR writer | Writes the PR title and description | `git_diff` |
+
+- **Control flow is plain Python** (`orchestrator/pipeline.py`), not an agent. Limits on loops, cost and time are explicit and tested.
+- **Every agent returns a typed Pydantic model** through a `submit` tool. Invalid output goes back to the model to fix, never downstream.
+- **Test results come from running the suite**, never from what an agent claims.
+- **Agent code runs in Docker** with no network, 1 CPU, 1 GB of memory, a process limit and no privilege escalation.
+- **Every step is logged** (JSON) with tokens and cost, and every run is stored in SQLite.
+
+More detail: [docs/architecture.md](docs/architecture.md) · [docs/design-decisions.md](docs/design-decisions.md)
+
+## Quickstart
+
+```bash
+git clone https://github.com/Kaveri0805/agent-dev-team && cd agent-dev-team
+uv sync
+
+uv run agent-team demo            # offline: scripted model, no API key, no cost
+```
+
+`docker compose up` runs the same demo in a container.
+
+With an API key:
+
+```bash
+export ANTHROPIC_API_KEY=...
+docker compose --profile build build sandbox     # the isolated test image
+
+# a local repo (works on a copy, never changes yours)
+uv run agent-team solve --repo path/to/repo --issue issue.md
+
+# a real GitHub issue: pushes a branch and opens a PR (draft if it did not pass)
+export GITHUB_TOKEN=...   # fine-grained token: contents + pull requests on that repo
+uv run agent-team solve-github https://github.com/you/repo/issues/12
+
+# the benchmark: all modes, hidden tests, results table
+uv run agent-team eval --repeats 3
+```
+
+| Command | What it does |
+| --- | --- |
+| `demo` | Full team on a benchmark task with a scripted model |
+| `solve` | Solve an issue file against a local repo |
+| `solve-github` | Issue URL in, pull request out |
+| `eval` | Run the benchmark over modes and tasks, write `evals/results.md` |
+| `report` | Print the results table for a stored evaluation |
+| `validate-tasks` | Check that hidden tests fail before and pass after each reference fix |
+
+## Benchmark
+
+`evals/tasks/` holds 6 tasks over 4 small repos (bugs and features, easy to hard). Each task has the starting code, the issue, hidden tests and a reference solution. CI checks every task is valid: its hidden tests must fail on the starting code and pass with the reference fix. See [evals/README.md](evals/README.md) to add more.
+
+## Development
+
+```bash
+uv sync
+uv run pytest --cov=agent_team    # 47 tests (2 need the Docker image), no API key needed
+uv run ruff check . && uv run mypy
+uv run pre-commit install
+```
+
+The whole pipeline is tested with `ScriptedLLM`, a fake model that replays scripted tool calls. That covers retry loops, budget stops, invalid outputs, permission limits and the GitHub flow (against a local git remote and a mocked API) in CI at no cost.
+
+## Project layout
+
+```
+src/agent_team/
+  agents/         agent definitions, prompts, the shared tool-use loop
+  orchestrator/   the state machine: loops, budgets, modes
+  tools/          repo tools and the git-backed working copy
+  sandbox/        Docker and local command runners
+  llm/            provider interface, Claude client, scripted fake
+  github/         REST client and the issue-to-PR flow
+  evaluation.py   benchmark harness and report
+  storage.py      SQLite run history
+  cli.py          the `agent-team` command
+evals/tasks/      benchmark tasks
+tests/            unit and integration tests
+```
+
+## Limitations
+
+- Built for small Python repos with pytest. Large repos need retrieval over the code instead of a full file map.
+- The orchestrator's loop and cost limits keep failures cheap, but a model can still write a plausible fix that misses an edge case. That is why the benchmark uses hidden tests.
+- Prices for the cost figures are set in `llm/anthropic_client.py` and can be overridden with environment variables. Check them against current pricing.
+
+## License
+
+MIT
