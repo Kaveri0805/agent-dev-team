@@ -1,0 +1,9 @@
+{
+  "id": "textstats-word-count",
+  "difficulty": "easy",
+  "kind": "bug",
+  "issue": {
+    "title": "word_count counts punctuation and extra spaces as words",
+    "body": "`word_count(\"Hello,  world !\")` returns 4 but the text has 2 words.\n\nWords are runs of letters or digits. An apostrophe inside a word keeps it one word (`don't` is one word). Spaces, tabs, newlines and punctuation are not words. An empty or blank string has 0 words."
+  }
+}
