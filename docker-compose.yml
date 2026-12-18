@@ -1,0 +1,23 @@
+# `docker compose up` runs the offline demo. Pass a command to do more, for example:
+#   docker compose run --rm agent-team eval --task textstats-word-count
+services:
+  agent-team:
+    build: .
+    environment:
+      - ANTHROPIC_API_KEY
+      - GITHUB_TOKEN
+      - AGENT_TEAM_DB=/data/runs.db
+    volumes:
+      - agent-team-data:/data
+    command: ["demo"]
+
+  # Builds the locked-down image that DockerSandbox runs agent code in.
+  sandbox:
+    build:
+      context: .
+      dockerfile: docker/sandbox.Dockerfile
+    image: agent-team-sandbox:latest
+    profiles: ["build"]
+
+volumes:
+  agent-team-data:

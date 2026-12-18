@@ -1,0 +1,36 @@
+name: Benchmark
+
+# Costs money: runs the real model on the benchmark. Start it by hand, or
+# uncomment the schedule once you are happy with the cost per run.
+on:
+  workflow_dispatch:
+    inputs:
+      repeats:
+        description: "Runs per task and mode"
+        default: "1"
+  # schedule:
+  #   - cron: "0 3 * * 1"
+
+jobs:
+  eval:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+      - run: docker build -t agent-team-sandbox:latest -f docker/sandbox.Dockerfile .
+      - run: uv sync
+      - name: Run benchmark
+        env:
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+        run: >
+          uv run agent-team eval
+          --mode single --mode no-reviewer --mode team
+          --repeats ${{ inputs.repeats }} --sandbox docker
+      - uses: actions/upload-artifact@v4
+        with:
+          name: eval-results
+          path: |
+            evals/results.md
+            .agent-team/runs.db
+      - run: cat evals/results.md >> "$GITHUB_STEP_SUMMARY"

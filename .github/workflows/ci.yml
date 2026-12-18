@@ -1,0 +1,39 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  quality:
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        python: ["3.11", "3.12", "3.13"]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+        with:
+          python-version: ${{ matrix.python }}
+      - run: uv sync
+      - name: Lint
+        run: uv run ruff check . && uv run ruff format --check .
+      - name: Types
+        run: uv run mypy
+      - name: Tests
+        run: uv run pytest --cov=agent_team --cov-report=term --cov-report=xml
+      - name: Benchmark tasks are valid
+        run: uv run agent-team validate-tasks
+      - name: Offline demo
+        run: uv run agent-team demo
+
+  docker-sandbox:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+      - run: docker build -t agent-team-sandbox:latest -f docker/sandbox.Dockerfile .
+      - run: uv sync
+      - name: Sandbox tests (isolation, no network)
+        run: uv run pytest -m docker -v
