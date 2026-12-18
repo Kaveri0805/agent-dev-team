@@ -5,7 +5,7 @@ from typing import Any
 
 import pytest
 
-from agent_team.llm.anthropic_client import AnthropicClient
+from agent_team.llm.anthropic_client import AnthropicClient, price_for
 from agent_team.llm.base import Message, TextBlock, ToolSpec, ToolUseBlock
 from agent_team.llm.fake import ScriptedLLM, tool_call
 
@@ -72,3 +72,20 @@ def test_scripted_llm_runs_out() -> None:
     assert llm.remaining("planner") == 0
     with pytest.raises(RuntimeError, match="no scripted response"):
         llm.complete(agent="planner", system="", messages=[], tools=[])
+
+
+def test_prices_per_model(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.delenv("AGENT_TEAM_PRICE_INPUT", raising=False)
+    monkeypatch.delenv("AGENT_TEAM_PRICE_OUTPUT", raising=False)
+    assert price_for("claude-sonnet-5-5").cost(1_000_000, 1_000_000) == pytest.approx(12.0)
+    haiku = price_for("claude-haiku-5-5")
+    assert haiku.cost(100_000, 10_000) == pytest.approx(0.01 + 0.005)  # normal rate
+    assert haiku.cost(200_000, 10_000) == pytest.approx(0.10 + 0.025)  # long-prompt rate
+    with pytest.raises(ValueError, match="no price"):
+        price_for("some-unknown-model")
+
+
+def test_price_override(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setenv("AGENT_TEAM_PRICE_INPUT", "1")
+    monkeypatch.setenv("AGENT_TEAM_PRICE_OUTPUT", "2")
+    assert price_for("some-unknown-model").cost(1_000_000, 1_000_000) == pytest.approx(3.0)

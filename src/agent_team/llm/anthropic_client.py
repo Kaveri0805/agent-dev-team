@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import os
 import time
+from dataclasses import dataclass
 from typing import Any
 
 from agent_team.llm.base import LLMResponse, Message, TextBlock, ToolSpec, ToolUseBlock
@@ -11,15 +12,44 @@ from agent_team.models import Usage
 
 DEFAULT_MODEL = "claude-sonnet-5-5"
 
-# USD per million tokens. Check current pricing and override with
-# AGENT_TEAM_PRICE_INPUT / AGENT_TEAM_PRICE_OUTPUT when it changes.
-DEFAULT_PRICE_INPUT = 3.0
-DEFAULT_PRICE_OUTPUT = 15.0
+
+@dataclass(frozen=True)
+class Price:
+    """USD per million tokens. Some models charge more once a prompt passes a size."""
+
+    input: float
+    output: float
+    long_input: float | None = None
+    long_output: float | None = None
+    long_after: int = 100_000  # prompt tokens
+
+    def cost(self, tokens_in: int, tokens_out: int) -> float:
+        long = self.long_input is not None and tokens_in > self.long_after
+        price_in = self.long_input if long and self.long_input is not None else self.input
+        price_out = self.long_output if long and self.long_output is not None else self.output
+        return (tokens_in * price_in + tokens_out * price_out) / 1_000_000
 
 
-def _price(name: str, default: float) -> float:
-    raw = os.environ.get(name)
-    return float(raw) if raw else default
+# From https://platform.claude.com/docs/en/about-claude/pricing (checked December 2026).
+# Override with AGENT_TEAM_PRICE_INPUT / AGENT_TEAM_PRICE_OUTPUT if prices change.
+PRICES: dict[str, Price] = {
+    "claude-haiku-5-5": Price(0.10, 0.50, long_input=0.50, long_output=2.50),
+    "claude-sonnet-5-5": Price(2.0, 10.0),
+    "claude-opus-5-5": Price(4.0, 20.0),
+}
+
+
+def price_for(model: str) -> Price:
+    raw_in = os.environ.get("AGENT_TEAM_PRICE_INPUT")
+    raw_out = os.environ.get("AGENT_TEAM_PRICE_OUTPUT")
+    if raw_in and raw_out:
+        return Price(float(raw_in), float(raw_out))
+    if model in PRICES:
+        return PRICES[model]
+    raise ValueError(
+        f"no price for {model}: add it to PRICES or set "
+        "AGENT_TEAM_PRICE_INPUT and AGENT_TEAM_PRICE_OUTPUT"
+    )
 
 
 class AnthropicClient:
@@ -33,8 +63,7 @@ class AnthropicClient:
         self.model = model
         self.max_tokens = max_tokens
         self.max_retries = max_retries
-        self.price_input = _price("AGENT_TEAM_PRICE_INPUT", DEFAULT_PRICE_INPUT)
-        self.price_output = _price("AGENT_TEAM_PRICE_OUTPUT", DEFAULT_PRICE_OUTPUT)
+        self.price = price_for(model)
         if client is None:
             import anthropic  # imported lazily so tests never need an API key
 
@@ -71,7 +100,7 @@ class AnthropicClient:
                 blocks.append(ToolUseBlock(id=block.id, name=block.name, input=dict(block.input)))
         tokens_in = int(raw.usage.input_tokens)
         tokens_out = int(raw.usage.output_tokens)
-        cost = (tokens_in * self.price_input + tokens_out * self.price_output) / 1_000_000
+        cost = self.price.cost(tokens_in, tokens_out)
         return LLMResponse(
             content=blocks,
             usage=Usage(input_tokens=tokens_in, output_tokens=tokens_out, cost_usd=cost),
