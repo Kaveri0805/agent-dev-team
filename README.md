@@ -88,7 +88,7 @@ export GITHUB_TOKEN=...   # fine-grained token: contents + pull requests on that
 uv run agent-team solve-github https://github.com/you/repo/issues/12
 
 # the benchmark: all modes, hidden tests, results table
-uv run agent-team eval --repeats 3
+uv run agent-team eval --model claude-haiku-5-5 --max-cost 0.25   # cheapest
 ```
 
 | Command | What it does |
@@ -136,7 +136,7 @@ tests/            unit and integration tests
 
 - Built for small Python repos with pytest. Large repos need retrieval over the code instead of a full file map.
 - The orchestrator's loop and cost limits keep failures cheap, but a model can still write a plausible fix that misses an edge case. That is why the benchmark uses hidden tests.
-- Prices for the cost figures are set in `llm/anthropic_client.py` and can be overridden with environment variables. Check them against current pricing.
+- Cost figures use per-model prices in `llm/anthropic_client.py` (Haiku, Sonnet and Opus 5.5, checked December 2026). Override them with `AGENT_TEAM_PRICE_INPUT` and `AGENT_TEAM_PRICE_OUTPUT` if prices change.
 
 ## License
 

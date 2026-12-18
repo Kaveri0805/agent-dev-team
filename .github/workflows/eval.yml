@@ -5,9 +5,20 @@ name: Benchmark
 on:
   workflow_dispatch:
     inputs:
+      model:
+        description: "Claude model (haiku is the cheapest)"
+        type: choice
+        default: claude-haiku-5-5
+        options:
+          - claude-haiku-5-5
+          - claude-sonnet-5-5
+          - claude-opus-5-5
       repeats:
         description: "Runs per task and mode"
         default: "1"
+      max_cost:
+        description: "USD limit per run"
+        default: "0.25"
   # schedule:
   #   - cron: "0 3 * * 1"
 
@@ -26,7 +37,10 @@ jobs:
         run: >
           uv run agent-team eval
           --mode single --mode no-reviewer --mode team
-          --repeats ${{ inputs.repeats }} --sandbox docker
+          --model ${{ inputs.model }}
+          --repeats ${{ inputs.repeats }}
+          --max-cost ${{ inputs.max_cost }}
+          --sandbox docker
       - uses: actions/upload-artifact@v4
         with:
           name: eval-results
