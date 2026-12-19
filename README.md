@@ -22,15 +22,17 @@ PR: https://github.com/you/repo/pull/13
 
 ## Results
 
-Benchmark run on 19 December 2026 with Claude Haiku 5.5: 6 tasks, 3 modes, 1 run each ([workflow run](https://github.com/Kaveri0805/agent-dev-team/actions/runs/50517443283)). Total cost: about $0.07.
+Benchmark run on 19 December 2026 with Claude Haiku 5.5: 16 tasks (2 easy, 7 medium, 7 hard), 3 modes, 1 run each ([workflow run](https://github.com/Kaveri0805/agent-dev-team/actions/runs/50524410143)). Total cost: about $0.32.
 
 | Mode | Solved | Avg cost per task | Avg time | Avg retry loops |
 | --- | ---: | ---: | ---: | ---: |
-| single agent (baseline) | 6/6 (100%) | $0.002 | 8.9s | 0.0 |
-| team, no reviewer | 6/6 (100%) | $0.005 | 18.9s | 0.0 |
-| team | 6/6 (100%) | $0.005 | 22.1s | 0.0 |
+| single agent (baseline) | 16/16 (100%) | $0.002 | 10.3s | 0.0 |
+| team, no reviewer | 16/16 (100%) | $0.010 | 28.2s | 0.0 |
+| team | 16/16 (100%) | $0.008 | 29.5s | 0.1 |
 
-**What this shows:** on these first 6 tasks the team does not beat the single agent. Every mode solved every task, and the single agent did it at about 40% of the cost and in less than half the time. The tasks are small one-file fixes, which a single capable model gets right first time, so the planning, testing and review loops never had anything to catch. The benchmark is too easy to separate the modes, so 10 harder tasks have now been added (see Benchmark below). Results on the full set of 16 will replace this table.
+**What this shows:** on this benchmark, the multi-agent team is not worth its cost. Every mode solved every task, including the hard ones, and the single agent did it about 4 times cheaper and 3 times faster. An earlier run on the first 6 tasks gave the same picture ([run](https://github.com/Kaveri0805/agent-dev-team/actions/runs/50517443283)).
+
+The likely reason is that every issue states its rules clearly, so a capable model can implement them in one pass: the team's test and review loops almost never had anything to catch (one retry across 16 team runs). Where a team could still earn its cost is work this benchmark does not yet cover: vague issues, large unfamiliar codebases, and changes that need several rounds of feedback. The honest next step is real issues from open-source projects, which nobody here wrote, rather than more tasks designed by the author.
 
 A task counts as solved only when **hidden tests** pass. The agents never see them, so a team cannot "solve" a task by writing weak tests of its own. That case has its own test in `tests/test_evaluation.py`.
 
