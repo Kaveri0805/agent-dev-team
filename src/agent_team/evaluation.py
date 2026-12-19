@@ -100,6 +100,17 @@ def validate_task(task: EvalTask, sandbox: Sandbox) -> tuple[bool, bool]:
     return fails_before, passes_after
 
 
+def visible_tests_pass(task: EvalTask, sandbox: Sandbox) -> tuple[bool, bool]:
+    """(the repo's own tests pass on the starting code, and still pass with the reference fix).
+
+    Agents must start from a green test suite, and a correct fix must not break it.
+    """
+    start = Workspace.copy_of(task.repo, sandbox).run_checks().passed
+    fixed_ws = Workspace.copy_of(task.repo, sandbox)
+    apply_overlay(fixed_ws, task.solution)
+    return start, fixed_ws.run_checks().passed
+
+
 @dataclass(frozen=True)
 class TaskResult:
     task_id: str

@@ -5,7 +5,13 @@ from pathlib import Path
 import pytest
 
 from agent_team.demo import word_count_script
-from agent_team.evaluation import load_tasks, report_markdown, run_eval, validate_task
+from agent_team.evaluation import (
+    load_tasks,
+    report_markdown,
+    run_eval,
+    validate_task,
+    visible_tests_pass,
+)
 from agent_team.llm.fake import ScriptedLLM, tool_call
 from agent_team.models import Mode
 from agent_team.sandbox import LocalSandbox
@@ -17,7 +23,7 @@ ALL_TASKS = load_tasks(TASKS)
 
 
 def test_tasks_load() -> None:
-    assert len(ALL_TASKS) >= 6
+    assert len(ALL_TASKS) >= 16
     assert {t.difficulty for t in ALL_TASKS} >= {"easy", "medium", "hard"}
 
 
@@ -26,6 +32,9 @@ def test_every_task_is_valid(task, sandbox: LocalSandbox) -> None:  # type: igno
     fails_before, passes_after = validate_task(task, sandbox)
     assert fails_before, "hidden tests must fail on the starting repo"
     assert passes_after, "hidden tests must pass with the reference solution"
+    visible_start, visible_fixed = visible_tests_pass(task, sandbox)
+    assert visible_start, "the repo's own tests must pass before any change"
+    assert visible_fixed, "the reference solution must not break the repo's own tests"
 
 
 def test_eval_scores_with_hidden_tests_and_reports(tmp_path: Path, sandbox: LocalSandbox) -> None:

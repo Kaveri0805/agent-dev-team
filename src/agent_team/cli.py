@@ -177,15 +177,29 @@ def report(eval_id: Annotated[str | None, typer.Argument()] = None) -> None:
 
 @app.command("validate-tasks")
 def validate_tasks(sandbox: SandboxOpt = "local") -> None:
-    """Check every benchmark task: hidden tests fail before the fix and pass after it."""
-    from agent_team.evaluation import load_tasks, validate_task
+    """Check every task: hidden tests fail before the fix and pass after it, and the
+    repo's own tests pass both before and after."""
+    from agent_team.evaluation import load_tasks, validate_task, visible_tests_pass
 
     bad = 0
+    runner = default_sandbox(sandbox)
     for t in load_tasks(TASKS):
-        fails_before, passes_after = validate_task(t, default_sandbox(sandbox))
-        ok = fails_before and passes_after
-        bad += not ok
-        typer.echo(f"{'ok ' if ok else 'BAD'} {t.id:<28} {t.difficulty:<7} {t.kind}")
+        fails_before, passes_after = validate_task(t, runner)
+        visible_start, visible_fixed = visible_tests_pass(t, runner)
+        problems = [
+            name
+            for name, good in [
+                ("hidden tests pass before fix", fails_before),
+                ("hidden tests fail after fix", passes_after),
+                ("own tests fail at start", visible_start),
+                ("fix breaks own tests", visible_fixed),
+            ]
+            if not good
+        ]
+        bad += bool(problems)
+        status = "ok " if not problems else "BAD"
+        note = f"  <- {', '.join(problems)}" if problems else ""
+        typer.echo(f"{status} {t.id:<28} {t.difficulty:<7} {t.kind}{note}")
     raise typer.Exit(code=1 if bad else 0)
 
 
