@@ -22,13 +22,15 @@ PR: https://github.com/you/repo/pull/13
 
 ## Results
 
-> Run `agent-team eval` with your API key and paste the table from `evals/results.md` here.
+Benchmark run on 19 December 2026 with Claude Haiku 5.5: 6 tasks, 3 modes, 1 run each ([workflow run](https://github.com/Kaveri0805/agent-dev-team/actions/runs/50517443283)). Total cost: about $0.07.
 
-| Mode | Solved | Avg cost | Avg time | Avg retry loops |
+| Mode | Solved | Avg cost per task | Avg time | Avg retry loops |
 | --- | ---: | ---: | ---: | ---: |
-| single agent (baseline) | – | – | – | – |
-| team, no reviewer | – | – | – | – |
-| team | – | – | – | – |
+| single agent (baseline) | 6/6 (100%) | $0.002 | 8.9s | 0.0 |
+| team, no reviewer | 6/6 (100%) | $0.005 | 18.9s | 0.0 |
+| team | 6/6 (100%) | $0.005 | 22.1s | 0.0 |
+
+**What this shows:** on these 6 tasks the team does not beat the single agent. Every mode solved every task, and the single agent did it at about 40% of the cost and in less than half the time. The tasks are small one-file fixes, which a single capable model gets right first time, so the planning, testing and review loops never had anything to catch. The benchmark is too easy to separate the modes, and the next step is harder tasks: changes across several files, issues that are vague or misleading, and bugs that only show up in edge cases.
 
 A task counts as solved only when **hidden tests** pass. The agents never see them, so a team cannot "solve" a task by writing weak tests of its own. That case has its own test in `tests/test_evaluation.py`.
 
