@@ -1,0 +1,9 @@
+{
+  "id": "rate-limiter-burst",
+  "difficulty": "hard",
+  "kind": "bug+feature",
+  "issue": {
+    "title": "Rate limiter lets huge bursts through after the service is idle",
+    "body": "After the service has been idle for a while, `TokenBucket` lets far more than `capacity` requests through in a row. Even from a fresh start, `capacity=3` allows 4 requests.\n\nExpected:\n- the bucket never holds more than `capacity` tokens\n- tokens refill continuously at `rate` per second, counted from the last time the bucket was updated\n- a request is allowed only if at least one whole token is available, and uses one token\n\nAlso add `retry_after() -> float`: the number of seconds until the next request would be allowed, or `0.0` if one is allowed now."
+  }
+}

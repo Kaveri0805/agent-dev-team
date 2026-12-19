@@ -1,0 +1,9 @@
+{
+  "id": "markdown-toc",
+  "difficulty": "medium",
+  "kind": "bug+feature",
+  "issue": {
+    "title": "Table of contents includes code comments and breaks on repeated headings",
+    "body": "`toc()` has several problems on real README files:\n- lines starting with `#` inside fenced code blocks (``` or ~~~) show up as headings\n- two headings with the same text get the same anchor; they should be unique like on GitHub: `setup`, then `setup-1`, then `setup-2`\n- closing hashes are kept in the title: `## Install ##` should give `Install`\n- `####### Seven` is treated as a heading; only 1 to 6 `#` followed by a space count\n\nAlso add a `max_level: int = 6` argument: headings deeper than that are left out. Anchors must still match the page, so headings left out by `max_level` still count when numbering duplicates. The output format stays the same: `- [Title](#anchor)`, indented two spaces for each level below 1."
+  }
+}

@@ -1,0 +1,9 @@
+{
+  "id": "config-deep-merge",
+  "difficulty": "hard",
+  "kind": "bug",
+  "issue": {
+    "title": "Setting one nested option wipes the rest of the section, and settings leak between calls",
+    "body": "`load({\"server\": {\"port\": 9000}})` loses `host` and `tls` from the server section. Worse, after that call, `load({})` also returns port 9000, so settings leak from one call to the next.\n\nExpected behaviour of `deep_merge(base, override)`:\n- nested dicts merge recursively, at any depth\n- any other override value, including a list, replaces the base value\n- an override value of `None` removes that key\n- neither input is modified; the result shares no nested objects with the inputs"
+  }
+}

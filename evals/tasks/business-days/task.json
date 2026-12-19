@@ -1,0 +1,9 @@
+{
+  "id": "business-days",
+  "difficulty": "medium",
+  "kind": "bug",
+  "issue": {
+    "title": "business_days_between gives wrong answers around weekends and holidays",
+    "body": "Some examples that are wrong today:\n- Friday to the following Monday returns 2; it should be 1\n- a holiday that falls on a Saturday, or outside the date range, still reduces the count\n- if `end` is before `start` the result is 0\n\nRules: count the business days after `start`, up to and including `end` (so the same day gives 0, and Friday to Monday gives 1). A business day is Monday to Friday and not in `holidays`. If `end` is before `start`, return the negative of the count from `end` to `start`."
+  }
+}

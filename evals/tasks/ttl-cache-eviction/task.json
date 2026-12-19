@@ -1,0 +1,9 @@
+{
+  "id": "ttl-cache-eviction",
+  "difficulty": "hard",
+  "kind": "bug",
+  "issue": {
+    "title": "Cache throws away the wrong entries and len() counts expired ones",
+    "body": "With `TTLCache(maxsize=2, ttl=60)`: set `a`, set `b`, get `a`, set `c`. Now `a` is gone, even though it was just used.\n\nThe least recently used entry should be the one evicted. Setting a key or a successful `get` counts as a use.\n\nAlso, `len(cache)` and `key in cache` count entries that have expired. An entry expires once `ttl` seconds have passed since it was last set (at exactly `ttl` it has expired). Expired entries must not be returned, must not be counted, and must not cause a live entry to be evicted. Setting an existing key replaces its value and restarts its expiry."
+  }
+}

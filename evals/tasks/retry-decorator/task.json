@@ -1,0 +1,9 @@
+{
+  "id": "retry-decorator",
+  "difficulty": "medium",
+  "kind": "bug",
+  "issue": {
+    "title": "@retry hides errors and retries things it shouldn't",
+    "body": "Problems with `@retry`:\n- when every attempt fails, the call returns `None` instead of raising\n- with `exceptions=(ConnectionError,)`, a `KeyError` is still retried\n- the decorated function loses its `__name__` and docstring\n- every wait is the same length\n\nExpected:\n- `times` is the total number of attempts\n- only exceptions listed in `exceptions` are retried; any other exception is raised straight away\n- waits double each time: `backoff`, `backoff * 2`, `backoff * 4`, ... with no wait after the last attempt\n- if every attempt fails, the last exception is raised\n- the wrapper keeps the original function's name and docstring\n- `times` below 1 raises `ValueError` when the decorator is created"
+  }
+}
