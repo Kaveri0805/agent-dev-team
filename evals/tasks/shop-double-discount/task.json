@@ -1,0 +1,9 @@
+{
+  "id": "shop-double-discount",
+  "difficulty": "medium",
+  "kind": "bug",
+  "issue": {
+    "title": "Order total is lower than the lines on the summary",
+    "body": "A customer bought 2 mugs at £10.00 with 10% off. The summary line shows £18.00, but the order total says £16.20.\n\nThe order total must always equal the sum of the line totals shown on the summary. Bulk discounts must keep working."
+  }
+}

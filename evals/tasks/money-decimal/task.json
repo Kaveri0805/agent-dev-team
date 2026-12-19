@@ -1,0 +1,9 @@
+{
+  "id": "money-decimal",
+  "difficulty": "hard",
+  "kind": "bug",
+  "issue": {
+    "title": "Invoice totals are sometimes a penny out and Money comparisons fail",
+    "body": "`Money(0.1) + Money(0.2) == Money(0.3)` is False, invoice totals are sometimes off by a penny, and converted amounts have long tails like `11.700000000000001`.\n\nExpected:\n- `Money.amount` is an exact `Decimal`, always rounded to 2 decimal places, half up (`0.125` becomes `0.13`)\n- `Money` accepts an int, str, float or Decimal; floats are read through `str()`, so `Money(0.1)` is exactly `0.10`\n- adding Money, converting currency and invoice totals stay exact; converted amounts are rounded to 2 places, half up\n- `invoice_total([])` returns `Money(0, \"GBP\")`\n- `str(Money(5))` stays `\"5.00 GBP\"`"
+  }
+}

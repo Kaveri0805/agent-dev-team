@@ -1,0 +1,9 @@
+{
+  "id": "library-fines",
+  "difficulty": "hard",
+  "kind": "bug",
+  "issue": {
+    "title": "Members are fined for returning books on time, and students pay full price",
+    "body": "From the front desk: people who bring books back on the due date are being charged a fine, some fines are over £20 for a single book, and several student members are being charged the full fine.\n\nThe library's rules:\n- no fine if the book comes back on or before its due date\n- otherwise 25p for each day late, capped at £5.00 per loan\n- student members pay half the fine (after the cap), rounded down to the nearest penny\n- membership types are entered by staff in any case, for example `Student`, `STUDENT` or `student`\n\nFines are amounts in pence."
+  }
+}

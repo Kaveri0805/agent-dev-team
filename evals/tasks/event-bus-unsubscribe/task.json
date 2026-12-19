@@ -1,0 +1,9 @@
+{
+  "id": "event-bus-unsubscribe",
+  "difficulty": "hard",
+  "kind": "bug",
+  "issue": {
+    "title": "AuditLog sometimes misses signups",
+    "body": "When `OneShotWelcome` is set up before `AuditLog`, the very first signup never appears in the audit log. Separately, if any handler raises an exception, handlers after it never run.\n\nExpected behaviour of the event bus:\n- every handler that was subscribed when `emit()` started is called exactly once, even if handlers subscribe or unsubscribe during the emit (those changes apply from the next emit)\n- if one or more handlers raise, all handlers still run, and then `emit()` raises an `ExceptionGroup` containing every error\n- unsubscribing a handler that is not subscribed does nothing"
+  }
+}
