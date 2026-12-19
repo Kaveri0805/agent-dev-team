@@ -30,7 +30,7 @@ Benchmark run on 19 December 2026 with Claude Haiku 5.5: 6 tasks, 3 modes, 1 run
 | team, no reviewer | 6/6 (100%) | $0.005 | 18.9s | 0.0 |
 | team | 6/6 (100%) | $0.005 | 22.1s | 0.0 |
 
-**What this shows:** on these 6 tasks the team does not beat the single agent. Every mode solved every task, and the single agent did it at about 40% of the cost and in less than half the time. The tasks are small one-file fixes, which a single capable model gets right first time, so the planning, testing and review loops never had anything to catch. The benchmark is too easy to separate the modes, and the next step is harder tasks: changes across several files, issues that are vague or misleading, and bugs that only show up in edge cases.
+**What this shows:** on these first 6 tasks the team does not beat the single agent. Every mode solved every task, and the single agent did it at about 40% of the cost and in less than half the time. The tasks are small one-file fixes, which a single capable model gets right first time, so the planning, testing and review loops never had anything to catch. The benchmark is too easy to separate the modes, so 10 harder tasks have now been added (see Benchmark below). Results on the full set of 16 will replace this table.
 
 A task counts as solved only when **hidden tests** pass. The agents never see them, so a team cannot "solve" a task by writing weak tests of its own. That case has its own test in `tests/test_evaluation.py`.
 
@@ -104,13 +104,13 @@ uv run agent-team eval --model claude-haiku-5-5 --max-cost 0.25   # cheapest
 
 ## Benchmark
 
-`evals/tasks/` holds 6 tasks over 4 small repos (bugs and features, easy to hard). Each task has the starting code, the issue, hidden tests and a reference solution. CI checks every task is valid: its hidden tests must fail on the starting code and pass with the reference fix. See [evals/README.md](evals/README.md) to add more.
+`evals/tasks/` holds 16 tasks: 2 easy, 7 medium and 7 hard. The first 6 are small one-file fixes. The 10 harder ones were added after the first run showed the easy set could not separate the modes. They include fixes spread across several files, issues that describe a symptom far from the real bug, edge cases (time, rounding, mutation, concurrency during iteration) and a six-module repo where finding the right code is part of the job. Each task has the starting code, the issue, hidden tests and a reference solution. CI checks every task is valid: its hidden tests fail on the starting code and pass with the reference fix, and the repo's own tests pass both before and after. See [evals/README.md](evals/README.md) to add more.
 
 ## Development
 
 ```bash
 uv sync
-uv run pytest --cov=agent_team    # 47 tests (2 need the Docker image), no API key needed
+uv run pytest --cov=agent_team    # 59 tests (2 need the Docker image), no API key needed
 uv run ruff check . && uv run mypy
 uv run pre-commit install
 ```
